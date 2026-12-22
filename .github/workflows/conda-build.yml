@@ -59,9 +59,9 @@ jobs:
             runs_on: ['ubuntu-latest']
             tools_install_dir: ~/miniforge3
           - CONFIG: win_64_
+            CF_BUILD_PLATFORM: win-64
             STORE_BUILD_ARTIFACTS: False
             UPLOAD_PACKAGES: True
-            build_platform: win-64
             build_workspace_dir: D:\\bld\\
             docker_run_args: 
             free_disk_space: skip
@@ -156,7 +156,7 @@ jobs:
         set "sha=%GITHUB_SHA%"
         call ".scripts\run_win_build.bat"
       env:
-        BUILD_PLATFORM: ${{ matrix.build_platform }}
+        CF_BUILD_PLATFORM: ${{ matrix.CF_BUILD_PLATFORM }}
         CI: github_actions
         CONDA_BLD_PATH: ${{ matrix.build_workspace_dir }}
         CONFIG: ${{ matrix.CONFIG }}

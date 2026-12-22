@@ -26,29 +26,38 @@ set RECIPE_ROOT=%FEEDSTOCK_ROOT%\recipe
 set CI_SUPPORT=%FEEDSTOCK_ROOT%\.ci_support
 set CONFIG_FILE=%CI_SUPPORT%\%CONFIG%.yaml
 
-set "MICROMAMBA_VERSION=2.10.0-0"
+set "MICROMAMBA_VERSION=2.10.0-1"
 set "MINIFORGE_VERSION=26.9.4-2"
+set "PIXI_VERSION=0.86.0-0"
 if "%PROCESSOR_ARCHITECTURE%"=="AMD64" (
     set "short_arch=64"
     set "full_arch=x86_64"
-    set "MICROMAMBA_SHA256=f8b4284bd4eb1134122eaf93b3ea6c7be567e596de5829e1a6f478e34e41974a"
+    set "MICROMAMBA_SHA256=6435d25936a58e4c23c83429f5e9d925405929725a10107aa2c6b38527eadb79"
     set "MINIFORGE_SHA256=9d83983669bc5d3b5dd4c631454bf953c3caf4ac78b9c9ada9971e5b021d83c3"
+    set "PIXI_SHA256=ab1daee0a4e3c327124705318d2ccdb5389f65164d6ad8c2211832eb3db4dc98"
 ) else (
     set "short_arch=arm64"
     set "full_arch=arm64"
-    set "MICROMAMBA_SHA256=1fcb3463c684d02366a3d447c153d00922decb16999eef7fb4634d0942a9093e"
+    set "MICROMAMBA_SHA256=55fa6d8005c971be0271f5e697ca46cdeb864546d1bcdfbb82bcbc1778ab8b00"
     set "MINIFORGE_SHA256=4cbb52ff0239488723f5e7ed0f362d393fc471a733dcd5ee9b03c74f188010c4"
+    set "PIXI_SHA256=6dbbe259f742856d84251154628f8824e18b37146268f9d19e5dd163dfae3c81"
 )
 
 call :start_group "Provisioning base env with pixi"
 
-echo Installing pixi
-set "PIXI_INSTALLER=%TMP%\pixi-install-%RANDOM%.ps1"
-call :download "https://pixi.sh/install.ps1" "%PIXI_INSTALLER%"
+set "PIXI_URL=https://github.com/conda-forge/micromamba-pixi-releases/releases/download/pixi-%PIXI_VERSION%/pixi-win-%short_arch%.exe"
+set "PIXI_BIN_DIR=%USERPROFILE%\.pixi\bin"
+set "PIXI_EXE=%PIXI_BIN_DIR%\pixi.exe"
+
+echo Downloading pixi %PIXI_VERSION% from %PIXI_URL%
+if not exist "%PIXI_BIN_DIR%" mkdir "%PIXI_BIN_DIR%"
+call :download "%PIXI_URL%" "%PIXI_EXE%"
 if !errorlevel! neq 0 exit /b !errorlevel!
-powershell -NoProfile -ExecutionPolicy Bypass -File "%PIXI_INSTALLER%"
+
+if "%PIXI_SHA256%"=="" exit /b 1
+powershell -ExecutionPolicy Bypass -Command "$h = Get-FileHash '%PIXI_EXE%' -ErrorAction Stop; if ($h.Hash -ne $env:PIXI_SHA256) { Write-Error "SHA256 mismatch:`n  Expected: $env:PIXI_SHA256`n  Actual:   $($h.Hash)"; exit 1 }"
 if !errorlevel! neq 0 exit /b !errorlevel!
-set "PATH=%USERPROFILE%\.pixi\bin;%PATH%"
+set "PATH=%PIXI_BIN_DIR%;%PATH%"
 
 echo Installing environment
 if "%PIXI_CACHE_DIR%"=="%MINIFORGE_HOME%" (
@@ -91,7 +100,8 @@ set "CONDA_LIBMAMBA_SOLVER_NO_CHANNELS_FROM_INSTALLED=1"
 :: Set basic configuration
 echo Setting up configuration
 setup_conda_rc "%FEEDSTOCK_ROOT%" "%RECIPE_ROOT%" "%CONFIG_FILE%"
-if !errorlevel! neq 0 exit /b !errorlevel!echo Running build setup
+if !errorlevel! neq 0 exit /b !errorlevel!
+echo Running build setup
 CALL run_conda_forge_build_setup
 
 
@@ -103,7 +113,7 @@ if EXIST %FEEDSTOCK_ROOT%\LICENSE.txt (
     echo Copying feedstock license
     copy "%FEEDSTOCK_ROOT%\\LICENSE.txt" "%RECIPE_ROOT%\\recipe-scripts-license.txt"
 )
-if NOT [%HOST_PLATFORM%] == [%BUILD_PLATFORM%] (
+if not "%CF_HOST_PLATFORM%" == "%CF_BUILD_PLATFORM%" (
     if [%CROSSCOMPILING_EMULATOR%] == [] (
         set "EXTRA_CB_OPTIONS=%EXTRA_CB_OPTIONS% --test skip"
     )
@@ -120,7 +130,8 @@ rattler-build.exe build ^
     --recipe "%RECIPE_ROOT%" ^
     -m %CONFIG_FILE% ^
     %EXTRA_CB_OPTIONS% ^
-    --target-platform %HOST_PLATFORM%
+    --channel-priority strict ^
+    --target-platform %CF_HOST_PLATFORM%
 
 if !errorlevel! neq 0 exit /b !errorlevel!
 

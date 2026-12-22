@@ -11,7 +11,7 @@ jobs:
       osx_64_:
         CONFIG: osx_64_
         UPLOAD_PACKAGES: 'True'
-        build_workspace_dir: ~/miniforge3/conda-bld
+        build_workspace_dir: /opt/conda-bld
         free_disk_space: skip
         pagefile_size: 0
         resize_partitions: false
@@ -21,7 +21,7 @@ jobs:
       osx_arm64_:
         CONFIG: osx_arm64_
         UPLOAD_PACKAGES: 'True'
-        build_workspace_dir: ~/miniforge3/conda-bld
+        build_workspace_dir: /opt/conda-bld
         free_disk_space: skip
         pagefile_size: 0
         resize_partitions: false
