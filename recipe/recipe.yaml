@@ -2,9 +2,9 @@ schema_version: 1
 
 context:
   # TODO check these versions have not changed
-  scip_version: 10.1.0
-  papilo_version: 3.0.2
-  soplex_version: 8.1.0
+  scip_version: 10.1.1
+  papilo_version: 3.0.3
+  soplex_version: 8.1.1
   gcg_version: 4.1.0
   zimpl_version: 3.8.0
   # to reduce disk space use on Windows, I disabled the Fortran compiler there
@@ -18,7 +18,7 @@ recipe:
 
 source:
   url: https://scipopt.org/download/release/scipoptsuite-${{ scip_version }}.tgz
-  sha256: c0739d5524269baa5ccdc77d78810cc17843dec083000d46ddf889e770ceaeb8
+  sha256: 960d9e3fd2d23c8c561298550b016f8d78928bbf6d982ad1d3b57f818ee49e40
   target_directory: scipoptsuite
   patches:
     - if: win
@@ -31,7 +31,7 @@ source:
         - 0002-allow-jansson-debug-lib.patch
 
 build:
-  number: 1
+  number: 0
   script:
     file: build
 
